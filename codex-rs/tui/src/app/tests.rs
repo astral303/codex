@@ -4283,6 +4283,8 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
                 }
                 ServerNotification::TurnStarted(started) => {
                     assert_eq!(started.thread_id, side_thread_id.to_string());
+                    // The fixture consumes this event without dispatching it through the app.
+                    app.chat_widget.clear_user_turn_pending_start();
                     break;
                 }
                 _ => {}

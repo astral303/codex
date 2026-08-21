@@ -1490,7 +1490,10 @@ impl App {
                     self.chat_widget.pre_draw_tick();
                     self.render_chat_widget_frame(tui, screen_size)?;
                 }
-                self.submission_widget(voice_thread).prepare_local_op_submission(&op);
+                if matches!(&op, AppCommand::Interrupt) {
+                    self.submission_widget(voice_thread)
+                        .apply_accepted_interrupt_cleanup();
+                }
                 let result = self.submit_active_thread_op(app_server, op).await;
                 if let Err(err) = result {
                     let chat_widget = self.submission_widget(voice_thread);
@@ -1513,14 +1516,16 @@ impl App {
                         chat_widget
                             .set_queue_autosend_suppressed(/*suppressed*/ true);
                     }
-                    let handled = is_user_turn
+                    let turn_start_rejected = is_user_turn
                         && (matches!(
                             err.downcast_ref::<TypedRequestError>(),
                             Some(TypedRequestError::Server { method, .. })
                                 if method == "turn/start"
-                        ) || unsupported_permissions)
-                        && chat_widget
+                        ) || unsupported_permissions);
+                    if turn_start_rejected {
+                        chat_widget
                             .handle_turn_start_rejection(format!("Failed to start turn: {err:#}"));
+                    }
                     if voice_thread.is_some() {
                         let message = format!("Voice conversation failed: {err:#}");
                         if is_realtime_stop {
@@ -1535,7 +1540,7 @@ impl App {
                             );
                         }
                         tracing::error!(error = ?err, "realtime conversation request failed");
-                    } else if handled {
+                    } else if turn_start_rejected {
                         tracing::error!(error = ?err, "failed to start turn through app server");
                     } else {
                         return Err(err);

@@ -478,7 +478,7 @@ impl ChatWidget {
 
     pub(crate) fn is_user_turn_pending_or_running(&self) -> bool {
         self.pending_image_submission.is_some()
-            || self.input_queue.user_turn_pending_start
+            || self.has_pending_submission()
             || self.turn_lifecycle.is_running_or_admitted()
             || self.review.is_review_mode
             || (self.bottom_pane.is_task_running() && self.mcp_startup_status.is_none())

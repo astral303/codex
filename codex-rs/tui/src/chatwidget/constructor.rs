@@ -337,6 +337,7 @@ impl ChatWidget {
             thread_stream_disconnected: false,
             pending_cloud_status: None,
             intercepted_cloud_completion: None,
+            input_paused: false,
             safety_buffering_prompt: None,
             safety_buffering_source: UserMessageSource::Prompt,
             chat_keymap,
