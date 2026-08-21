@@ -274,6 +274,7 @@ impl ChatWidget {
             input_queue: InputQueueState::default(),
             thread_stream_disconnected: false,
             awaiting_cloud_turn: false,
+            input_paused: false,
             safety_buffering_prompt: None,
             safety_buffering_source: UserMessageSource::Prompt,
             chat_keymap,
