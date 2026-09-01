@@ -1092,14 +1092,13 @@ impl ChatWidget {
                     self.reasoning_header = None;
                     self.reasoning_summary_parts.clear();
                     self.set_status_header(String::from("Working"));
-                    let (accepted, _) = self
-                        .submit_user_message_with_history_and_shell_escape_policy(
-                            user_message,
-                            UserMessageHistoryRecord::UserMessageText,
-                            ShellEscapePolicy::Disallow,
-                            UserMessageSource::InlinePlan,
-                        );
-                    if !accepted {
+                    let outcome = self.submit_user_message_with_history_and_shell_escape_policy(
+                        user_message,
+                        UserMessageHistoryRecord::UserMessageText,
+                        ShellEscapePolicy::Disallow,
+                        UserMessageSource::InlinePlan,
+                    );
+                    if !outcome.accepted {
                         // Leave the recovered draft's bindings and attachments intact.
                         return;
                     }

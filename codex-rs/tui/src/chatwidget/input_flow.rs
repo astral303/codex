@@ -176,7 +176,12 @@ impl ChatWidget {
                         self.reasoning_summary_parts.clear();
                         self.set_status_header(String::from("Working"));
                     }
-                    self.submit_prompt(user_message, UserMessageSource::DirectEnter);
+                    self.submit_user_message_with_history_and_shell_escape_policy(
+                        user_message,
+                        UserMessageHistoryRecord::UserMessageText,
+                        ShellEscapePolicy::Allow,
+                        UserMessageSource::DirectEnter,
+                    );
                 } else {
                     self.queue_user_message(user_message);
                 }
@@ -369,7 +374,7 @@ impl ChatWidget {
                 ShellEscapePolicy::Allow,
                 source,
             )
-            .0
+            .accepted
         }
     }
 
@@ -448,7 +453,7 @@ impl ChatWidget {
                             ShellEscapePolicy::Allow,
                             source,
                         )
-                        .0;
+                        .accepted;
                     break;
                 }
                 QueuedInputAction::Literal => {
@@ -490,7 +495,7 @@ impl ChatWidget {
                             source,
                             prepared_images,
                         )
-                        .0;
+                        .accepted;
                     if !submitted_follow_up {
                         restored_pending_pastes.extend(pending_pastes);
                         self.bottom_pane
