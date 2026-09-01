@@ -180,22 +180,26 @@ impl ChatWidget {
     }
 
     pub(crate) fn submit_initial_user_message_if_pending(&mut self) {
+        let _queue_drain = self.submit_initial_user_message_for_queue_drain();
+    }
+
+    pub(super) fn submit_initial_user_message_for_queue_drain(&mut self) -> QueueDrain {
         if self.suppress_initial_user_message_submit || self.input_queue.rate_limit_recovery_pending
         {
-            return;
+            return QueueDrain::Stop;
         }
         #[cfg(any(target_os = "windows", test))]
         if self.windows_sandbox_local_server
             && self.windows_sandbox_host != crate::app::WindowsSandboxHost::Remote
             && self.windows_sandbox_config.requirements.is_none()
         {
-            return;
+            return QueueDrain::Stop;
         }
         #[cfg(any(target_os = "windows", test))]
         if self.windows_sandbox_host == crate::app::WindowsSandboxHost::Local
             && self.elevated_windows_sandbox_setup_required()
         {
-            return;
+            return QueueDrain::Stop;
         }
         #[cfg(any(target_os = "windows", test))]
         if matches!(
@@ -206,18 +210,22 @@ impl ChatWidget {
             if let Some(user_message) = self.initial_user_message.take() {
                 self.restore_user_message_to_composer(user_message);
             }
-            return;
+            return QueueDrain::Stop;
         }
         if self.blocks_direct_input {
             if let Some(user_message) = self.initial_user_message.take() {
                 self.restore_user_message_to_composer(user_message);
             }
-            return;
+            return QueueDrain::Stop;
         }
-        self.dispatch_initial_user_message(/*queue*/ false);
+        self.dispatch_initial_user_message_for_queue_drain(/*queue*/ false)
     }
 
     pub(crate) fn dispatch_initial_user_message(&mut self, queue: bool) {
+        let _queue_drain = self.dispatch_initial_user_message_for_queue_drain(queue);
+    }
+
+    fn dispatch_initial_user_message_for_queue_drain(&mut self, queue: bool) -> QueueDrain {
         if let Some(user_message) = self.initial_user_message.take() {
             // Command-line input bypasses the composer, which normally records local recall.
             let mut entry = HistoryEntry {
@@ -265,11 +273,20 @@ impl ChatWidget {
                     .queued_user_message_history_records
                     .push_front(UserMessageHistoryRecord::UserMessageText);
                 self.refresh_pending_input_preview();
-                return;
+                return QueueDrain::Stop;
             }
-            if self.submit_prompt(user_message, UserMessageSource::StartupPrompt) {
+            let outcome = self.submit_user_message_with_history_and_shell_escape_policy(
+                user_message,
+                UserMessageHistoryRecord::UserMessageText,
+                ShellEscapePolicy::Allow,
+                UserMessageSource::StartupPrompt,
+            );
+            if outcome.accepted {
                 self.bottom_pane.record_local_user_message_history(entry);
             }
+            outcome.queue_drain
+        } else {
+            QueueDrain::Continue
         }
     }
 

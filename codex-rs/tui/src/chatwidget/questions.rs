@@ -281,7 +281,7 @@ impl ChatWidget {
                         ShellEscapePolicy::Disallow,
                         UserMessageSource::QuestionAnswer,
                     )
-                    .0
+                    .accepted
                 };
                 if accepted {
                     self.input_queue.recovered_answers |= self.thread_stream_disconnected;
