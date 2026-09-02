@@ -412,6 +412,9 @@ pub(crate) mod statusline_state;
 use self::status_surface_commands::StatusSurfaceOverrides;
 mod streaming;
 use self::status_surfaces::CachedProjectRootName;
+mod task_list_panel;
+use self::task_list_panel::TaskListPanel;
+use self::task_list_panel::TaskListTurnState;
 mod thread_usage;
 pub(crate) use self::thread_usage::ThreadUsageOutcome;
 mod tool_lifecycle;
@@ -562,6 +565,7 @@ pub(crate) struct ChatWidget {
     bottom_pane: BottomPane,
     transcript: TranscriptState,
     pub(crate) needs_config_rebuild: bool,
+    task_list_panel: TaskListPanel,
     config: Config,
     pub(crate) local_settings: crate::local_settings::LocalSettings,
     pub(crate) config_panel_tui: codex_config::types::Tui,
