@@ -709,6 +709,25 @@ async fn tui_auto_recap_defaults_and_cli_overrides() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn runtime_config_uses_tui_keep_in_progress_tasks_visible() {
+    let toml = r#"
+        [tui]
+        keep_in_progress_tasks_visible = true
+    "#;
+    let cfg_toml: ConfigToml =
+        toml::from_str(toml).expect("deserialize keep_in_progress_tasks_visible=true");
+    let cfg = Config::load_from_base_config_with_overrides(
+        cfg_toml,
+        ConfigOverrides::default(),
+        tempdir().expect("tempdir").abs(),
+    )
+    .await
+    .expect("load config");
+
+    assert!(cfg.tui_keep_in_progress_tasks_visible);
+}
+
+#[tokio::test]
 async fn runtime_config_resolves_disable_paste_burst() -> anyhow::Result<()> {
     for (toml, expected) in [
         ("", false),
