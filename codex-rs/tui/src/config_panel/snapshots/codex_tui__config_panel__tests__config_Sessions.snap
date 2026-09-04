@@ -2,6 +2,7 @@
 source: tui/src/config_panel/config_panel_tests.rs
 expression: "render(&panel, 140)"
 ---
+
   Configuration
   Changes save automatically
 
@@ -13,5 +14,6 @@ expression: "render(&panel, 140)"
   Model providers        Choose ›             Choose the default provider for new chats on the connected server
   Reasoning summary      Auto (default) ›     Choose the reasoning summary style for new chats on the connected server
   Collapse turn details  [ ] Off              Summarize tool calls in the conversation
+
 
   left/right group · / search · enter toggle · esc clear search/close
