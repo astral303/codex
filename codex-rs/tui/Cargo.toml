@@ -75,6 +75,7 @@ codex-terminal-detection = { workspace = true }
 codex-thread-store = { workspace = true }
 codex-worktree = { workspace = true }
 codex-utils-approval-presets = { workspace = true }
+codex-send = { workspace = true }
 codex-uds = { workspace = true }
 codex-user-input = { workspace = true }
 codex-utils-absolute-path = { workspace = true }

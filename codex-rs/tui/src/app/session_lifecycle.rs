@@ -1210,6 +1210,7 @@ impl App {
         }
         self.retain_views_for_reset(destination.is_some());
         self.startup_events.clear();
+        self.send_endpoint = None;
         self.reconnect.startup_cloud_losses.clear();
         if voice_owner.is_none() {
             let side_thread_ids: Vec<_> = self.threads.side_threads.keys().copied().collect();

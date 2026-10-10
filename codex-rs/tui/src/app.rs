@@ -259,6 +259,7 @@ pub(crate) use model_welcome::ModelWelcome;
 mod new_session;
 mod quick_dials;
 pub(crate) mod remote_control;
+mod send_endpoint;
 mod turn_tips;
 pub(crate) use new_session::has_launch_setting;
 mod archived_thread;
@@ -687,6 +688,7 @@ pub(crate) struct App {
     pane_resize: Option<side_pane::PaneResize>,
     passive_link_drag: Option<(ThreadId, Rect)>,
     sidebar_press: Option<side_focus::SidebarPress>,
+    send_endpoint: Option<send_endpoint::SendEndpointTask>,
     dynamic_tool_status_updates:
         tokio::sync::broadcast::Sender<codex_app_server_protocol::ThreadStatusChangedNotification>,
     pending_startup_thread_start: bool,

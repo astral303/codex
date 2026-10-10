@@ -110,6 +110,10 @@ impl App {
             .prepare_screen_for_selection(tui, key.thread_id)
             .then(|| std::mem::take(&mut self.conversation_frame));
         self.select_loaded_view(key);
+        // Restoring a resident root bypasses the fresh session's endpoint setup.
+        if self.task_root == Some(key) {
+            self.bind_send_endpoint(key.thread_id);
+        }
         // Access programs for API keys and command-backed providers are checked per thread,
         // even when two editors share a provider and working directory.
         let widget = &mut self.thread_views.current_mut().chat_widget;
