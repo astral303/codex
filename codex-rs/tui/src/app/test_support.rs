@@ -155,6 +155,7 @@ pub(crate) async fn make_test_app() -> Box<App> {
         abandoned_side_threads: HashSet::new(),
         active_thread_id: None,
         primary_thread_id: None,
+        send_endpoint: None,
         last_subagent_backfill_attempt: None,
         primary_session_configured: None,
         pending_primary_events: VecDeque::new(),

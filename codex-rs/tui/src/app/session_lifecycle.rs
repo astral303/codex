@@ -1205,6 +1205,7 @@ impl App {
         self.agent_navigation.clear();
         self.active_thread_id = None;
         self.primary_thread_id = None;
+        self.send_endpoint = None;
         self.last_subagent_backfill_attempt = None;
         self.primary_session_configured = None;
         self.pending_primary_events.clear();

@@ -1222,6 +1222,7 @@ See the Codex keymap documentation for supported actions and examples."
             abandoned_side_threads: HashSet::new(),
             active_thread_id: None,
             primary_thread_id: None,
+            send_endpoint: None,
             last_subagent_backfill_attempt: None,
             primary_session_configured: None,
             pending_primary_events: VecDeque::new(),

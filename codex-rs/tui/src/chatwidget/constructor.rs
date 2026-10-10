@@ -1,6 +1,7 @@
 //! Construction and initial wiring for `ChatWidget`.
 
 use super::*;
+use std::collections::VecDeque;
 
 impl ChatWidget {
     pub(crate) fn new_with_app_event(common: ChatWidgetInit) -> Self {
@@ -282,6 +283,7 @@ impl ChatWidget {
             input_queue: InputQueueState::default(),
             thread_stream_disconnected: false,
             awaiting_cloud_turn: false,
+            recent_send_responses: VecDeque::new(),
             input_paused: false,
             safety_buffering_prompt: None,
             safety_buffering_source: UserMessageSource::Prompt,
