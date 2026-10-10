@@ -205,6 +205,7 @@ pub(crate) async fn make_test_app() -> Box<App> {
         passive_link_drag: None,
         sidebar_press: None,
         primary_thread_id: None,
+        send_endpoint: None,
         last_subagent_backfill_attempt: None,
         primary_session_configured: None,
         pending_primary_events: VecDeque::new(),

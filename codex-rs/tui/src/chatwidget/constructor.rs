@@ -1,6 +1,7 @@
 //! Construction and initial wiring for `ChatWidget`.
 
 use super::*;
+use std::collections::VecDeque;
 
 impl ChatWidget {
     pub(crate) fn view_id(&self) -> &crate::backend_id::ThreadViewId {
@@ -345,6 +346,7 @@ impl ChatWidget {
             thread_stream_disconnected: false,
             pending_cloud_status: None,
             intercepted_cloud_completion: None,
+            recent_send_responses: VecDeque::new(),
             input_paused: false,
             safety_buffering_prompt: None,
             safety_buffering_source: UserMessageSource::Prompt,
