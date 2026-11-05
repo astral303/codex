@@ -8,6 +8,8 @@ use crate::terminal_capabilities::NotificationCapabilities;
 use crossterm::Command;
 use ratatui::crossterm::execute;
 
+const APP_NAME: &str = "Codex";
+
 #[derive(Debug, Clone, Copy)]
 pub(super) enum OscProtocol {
     Osc9,
@@ -17,6 +19,7 @@ pub(super) enum OscProtocol {
 #[derive(Debug)]
 pub struct OscBackend {
     pub(super) protocol: OscProtocol,
+    max_title_bytes: usize,
     max_body_bytes: usize,
     dcs_passthrough: bool,
 }
@@ -26,17 +29,20 @@ impl OscBackend {
         let capabilities = NotificationCapabilities::detect();
         Self {
             protocol,
+            max_title_bytes: capabilities.max_title_bytes,
             max_body_bytes: capabilities.max_body_bytes,
             dcs_passthrough: capabilities.dcs_passthrough,
         }
     }
 
-    pub fn notify(&mut self, message: &str) -> io::Result<()> {
+    pub fn notify(&mut self, session_title: Option<&str>, message: &str) -> io::Result<()> {
         execute!(
             stdout(),
             PostNotification {
                 protocol: self.protocol,
+                session_title,
                 message,
+                max_title_bytes: self.max_title_bytes,
                 max_body_bytes: self.max_body_bytes,
                 dcs_passthrough: self.dcs_passthrough,
             }
@@ -46,30 +52,26 @@ impl OscBackend {
 
 struct PostNotification<'a> {
     protocol: OscProtocol,
+    session_title: Option<&'a str>,
     message: &'a str,
+    max_title_bytes: usize,
     max_body_bytes: usize,
     dcs_passthrough: bool,
 }
 
 impl Command for PostNotification<'_> {
     fn write_ansi(&self, f: &mut impl fmt::Write) -> fmt::Result {
-        let mut body: String = self
-            .message
-            .chars()
-            .map(|c| match c {
-                // ASCII semicolons delimit OSC 777 fields.
-                ';' if matches!(self.protocol, OscProtocol::Osc777) => '；',
-                c if c.is_control() => ' ',
-                c => c,
-            })
-            .collect();
-        if body.len() > self.max_body_bytes {
-            body.truncate(body.floor_char_boundary(self.max_body_bytes - '…'.len_utf8()));
-            body.push('…');
-        }
+        let body = self.format_field(self.message, self.max_body_bytes);
         let sequence = match self.protocol {
             OscProtocol::Osc9 => format!("\x1b]9;{body}\x07"),
-            OscProtocol::Osc777 => format!("\x1b]777;notify;Codex;{body}\x1b\\"),
+            OscProtocol::Osc777 => {
+                let title = match self.session_title {
+                    Some(session_title) => format!("{APP_NAME}: {session_title}"),
+                    None => APP_NAME.to_string(),
+                };
+                let title = self.format_field(&title, self.max_title_bytes);
+                format!("\x1b]777;notify;{title};{body}\x1b\\")
+            }
         };
         if self.dcs_passthrough {
             f.write_str(&crate::terminal_capabilities::escaped_dcs(&sequence))
@@ -91,6 +93,25 @@ impl Command for PostNotification<'_> {
     }
 }
 
+impl PostNotification<'_> {
+    fn format_field(&self, text: &str, max_bytes: usize) -> String {
+        let mut field: String = text
+            .chars()
+            .map(|c| match c {
+                // ASCII semicolons delimit OSC 777 fields.
+                ';' if matches!(self.protocol, OscProtocol::Osc777) => '；',
+                c if c.is_control() => ' ',
+                c => c,
+            })
+            .collect();
+        if field.len() > max_bytes {
+            field.truncate(field.floor_char_boundary(max_bytes - '…'.len_utf8()));
+            field.push('…');
+        }
+        field
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crossterm::Command;
@@ -105,7 +126,9 @@ mod tests {
         let mut ansi = String::new();
         let command = PostNotification {
             protocol: OscProtocol::Osc9,
+            session_title: None,
             message: &message,
+            max_title_bytes: usize::MAX,
             max_body_bytes: usize::MAX,
             dcs_passthrough: false,
         };
@@ -132,7 +155,9 @@ mod tests {
             let mut ansi = String::new();
             PostNotification {
                 protocol,
+                session_title: None,
                 message: &message,
+                max_title_bytes: 63,
                 max_body_bytes: 255,
                 dcs_passthrough: false,
             }
@@ -147,7 +172,9 @@ mod tests {
         let mut ansi = String::new();
         let command = PostNotification {
             protocol: OscProtocol::Osc9,
+            session_title: None,
             message: "done",
+            max_title_bytes: usize::MAX,
             max_body_bytes: usize::MAX,
             dcs_passthrough: true,
         };
@@ -164,7 +191,9 @@ mod tests {
         let mut ansi = String::new();
         let command = PostNotification {
             protocol: OscProtocol::Osc9,
+            session_title: None,
             message: "before\x07\x1bafter",
+            max_title_bytes: usize::MAX,
             max_body_bytes: usize::MAX,
             dcs_passthrough: true,
         };
@@ -185,7 +214,9 @@ mod tests {
         for dcs_passthrough in [false, true] {
             let command = PostNotification {
                 protocol: OscProtocol::Osc777,
+                session_title: None,
                 message: "Approval requested: cargo test; git clean\x07\x1b\u{009c}-fd",
+                max_title_bytes: usize::MAX,
                 max_body_bytes: usize::MAX,
                 dcs_passthrough,
             };
@@ -199,5 +230,44 @@ mod tests {
             "\u{1b}Ptmux;\u{1b}\u{1b}]777;notify;Codex;Approval requested: cargo test； git clean   -fd\u{1b}\u{1b}\\\u{1b}\\",
         ]
         "#);
+    }
+
+    #[test]
+    fn osc777_title_names_the_session() {
+        let mut ansi = String::new();
+        PostNotification {
+            protocol: OscProtocol::Osc777,
+            session_title: Some("fix; deploy\x07"),
+            message: "done",
+            max_title_bytes: usize::MAX,
+            max_body_bytes: usize::MAX,
+            dcs_passthrough: false,
+        }
+        .write_ansi(&mut ansi)
+        .expect("format OSC 777");
+
+        assert_eq!(ansi, "\x1b]777;notify;Codex: fix； deploy ;done\x1b\\");
+    }
+
+    #[test]
+    fn long_session_title_in_ghostty_fits_the_notification_title() {
+        // The next UTF-8 character crosses the cutoff for the ellipsis.
+        let session_title = format!("{}🦀{}", "a".repeat(52), "b".repeat(64));
+        let mut ansi = String::new();
+        PostNotification {
+            protocol: OscProtocol::Osc777,
+            session_title: Some(&session_title),
+            message: "done",
+            max_title_bytes: 63,
+            max_body_bytes: 255,
+            dcs_passthrough: false,
+        }
+        .write_ansi(&mut ansi)
+        .expect("format Ghostty notification");
+
+        assert_eq!(
+            ansi,
+            format!("\x1b]777;notify;Codex: {}…;done\x1b\\", "a".repeat(52))
+        );
     }
 }
