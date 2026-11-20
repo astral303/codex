@@ -1181,3 +1181,16 @@ fn zero_bound_to_repeat_still_extends_decimal_counts() {
     keys(&mut composer, "0");
     assert_eq!(composer.current_text(), "");
 }
+
+#[test]
+fn undo_history_drops_only_steps_beyond_its_limit() {
+    let (mut composer, _) = new_test_composer();
+    composer.set_disable_paste_burst(/*disabled*/ true);
+    for _ in 0..=super::MAX_UNDO_STEPS {
+        composer.handle_paste("x".to_owned());
+    }
+    for _ in 0..=super::MAX_UNDO_STEPS {
+        composer.handle_key_event(KeyCode::F(7).into());
+    }
+    assert_eq!(composer.current_text(), "x");
+}
