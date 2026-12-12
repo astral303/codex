@@ -41,9 +41,10 @@ impl DesktopNotificationBackend {
         }
     }
 
-    pub fn notify(&mut self, message: &str) -> io::Result<()> {
+    /// OSC 9 and BEL ignore `session_title` because they have no title field.
+    pub fn notify(&mut self, session_title: Option<&str>, message: &str) -> io::Result<()> {
         match self {
-            DesktopNotificationBackend::Osc(backend) => backend.notify(message),
+            DesktopNotificationBackend::Osc(backend) => backend.notify(session_title, message),
             DesktopNotificationBackend::Bel(backend) => backend.notify(message),
         }
     }
@@ -86,15 +87,19 @@ mod tests {
 
     #[test]
     fn supports_osc9_for_supported_terminals() {
-        for (name, limit) in [
-            (TerminalName::Ghostty, 255),
-            (TerminalName::Iterm2, usize::MAX),
-            (TerminalName::Kitty, usize::MAX),
-            (TerminalName::WarpTerminal, usize::MAX),
-            (TerminalName::WezTerm, usize::MAX),
+        for (name, title_limit, body_limit) in [
+            (TerminalName::Ghostty, 63, 255),
+            (TerminalName::Iterm2, usize::MAX, usize::MAX),
+            (TerminalName::Kitty, usize::MAX, usize::MAX),
+            (TerminalName::WarpTerminal, usize::MAX, usize::MAX),
+            (TerminalName::WezTerm, usize::MAX, usize::MAX),
         ] {
             let caps = NotificationCapabilities::for_terminal(&test_terminal(name));
-            assert_eq!((caps.osc9, caps.max_body_bytes), (true, limit), "{name:?}");
+            assert_eq!(
+                (caps.osc9, caps.max_title_bytes, caps.max_body_bytes),
+                (true, title_limit, body_limit),
+                "{name:?}"
+            );
         }
     }
 

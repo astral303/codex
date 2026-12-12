@@ -512,6 +512,7 @@ pub(crate) fn telemetry_labels() -> (&'static str, &'static str) {
 pub(crate) struct NotificationCapabilities {
     pub(crate) osc9: bool,
     pub(crate) dcs_passthrough: bool,
+    pub(crate) max_title_bytes: usize,
     pub(crate) max_body_bytes: usize,
     pub(crate) focused_notice: Option<&'static str>,
 }
@@ -522,7 +523,7 @@ impl NotificationCapabilities {
     }
 
     pub(crate) fn for_terminal(info: &TerminalInfo) -> Self {
-        // Ghostty has a fixed notification buffer and suppresses focused banners.
+        // Ghostty has fixed notification buffers and suppresses focused banners.
         let ghostty = info.name == TerminalName::Ghostty;
         Self {
             osc9: matches!(
@@ -534,6 +535,7 @@ impl NotificationCapabilities {
                     | TerminalName::WezTerm
             ),
             dcs_passthrough: matches!(info.multiplexer, Some(Multiplexer::Tmux { .. })),
+            max_title_bytes: if ghostty { 63 } else { usize::MAX },
             max_body_bytes: if ghostty { 255 } else { usize::MAX },
             focused_notice: ghostty.then_some("Test sent · Ghostty hides banners while focused"),
         }
