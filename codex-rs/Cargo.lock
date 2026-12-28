@@ -2719,6 +2719,7 @@ dependencies = [
  "codex-rollout",
  "codex-rollout-trace",
  "codex-sandboxing",
+ "codex-send",
  "codex-skills-extension",
  "codex-state",
  "codex-tcp-tunnel",
@@ -2729,6 +2730,7 @@ dependencies = [
  "codex-utils-absolute-path",
  "codex-utils-cargo-bin",
  "codex-utils-cli",
+ "codex-utils-home-dir",
  "codex-utils-path",
  "codex-utils-path-uri",
  "codex-utils-process",
@@ -5234,6 +5236,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "codex-send"
+version = "0.0.0"
+dependencies = [
+ "codex-protocol",
+ "codex-uds",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "codex-shell-command"
 version = "0.0.0"
 dependencies = [
@@ -5558,6 +5575,7 @@ dependencies = [
  "codex-realtime-webrtc",
  "codex-rollout",
  "codex-sandboxing",
+ "codex-send",
  "codex-shell-command",
  "codex-skills",
  "codex-state",

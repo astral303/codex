@@ -1840,6 +1840,7 @@ impl App {
             .requested_permission_profiles
             .remove(&thread_id);
         let key = self.bind_task_root(thread_id);
+        self.bind_send_endpoint(thread_id);
         if self.local_settings.workspace_enabled(&self.config)
             && matches!(
                 presentation,

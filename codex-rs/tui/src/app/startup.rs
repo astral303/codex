@@ -1429,6 +1429,7 @@ See the Codex keymap documentation for supported actions and examples."
             pane_resize: None,
             passive_link_drag: None,
             sidebar_press: None,
+            send_endpoint: None,
             dynamic_tool_status_updates,
             pending_startup_thread_start,
             pending_server_version_notice: if pending_startup_thread_start {
